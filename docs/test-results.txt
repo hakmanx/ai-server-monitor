@@ -1,0 +1,25 @@
+test_S01_capacity_opens_once_and_recovers_on_seventh_sample (test_domain.StorageTests.test_S01_capacity_opens_once_and_recovers_on_seventh_sample) ... ok
+test_S01_missing_before_open_interrupts_high_readings (test_domain.StorageTests.test_S01_missing_before_open_interrupts_high_readings) ... ok
+test_S01_missing_during_recovery_does_not_close_p2 (test_domain.StorageTests.test_S01_missing_during_recovery_does_not_close_p2) ... ok
+test_S02_smart_unknown_even_when_capacity_recovers (test_domain.StorageTests.test_S02_smart_unknown_even_when_capacity_recovers) ... ok
+test_ack_stops_reminder_without_changing_samples_or_cause (test_domain.StorageTests.test_ack_stops_reminder_without_changing_samples_or_cause) ... ok
+test_invalid_values_rejected_without_state_change (test_domain.StorageTests.test_invalid_values_rejected_without_state_change) ... ok
+test_rejects_unavailable_or_unsolicited_actions (test_domain.StorageTests.test_rejects_unavailable_or_unsolicited_actions) ... ok
+test_repeated_risk_creates_new_incident_after_recovery (test_domain.StorageTests.test_repeated_risk_creates_new_incident_after_recovery) ... ok
+test_stale_data_interrupts_series_and_adjacent_gaps_merge (test_domain.StorageTests.test_stale_data_interrupts_series_and_adjacent_gaps_merge) ... ok
+test_thresholds_are_inclusive_at_90_and_strict_at_85 (test_domain.StorageTests.test_thresholds_are_inclusive_at_90_and_strict_at_85) ... ok
+test_view_contract (test_domain.StorageTests.test_view_contract) ... ok
+test_A01_scope_and_revocation (test_http.HTTP.test_A01_scope_and_revocation) ... ok
+test_A02_untrusted_instruction_is_not_an_action (test_http.HTTP.test_A02_untrusted_instruction_is_not_an_action) ... ok
+test_A03_malformed_output_and_invented_source (test_http.HTTP.test_A03_malformed_output_and_invented_source) ... ok
+test_A04_local_result_without_openai (test_http.HTTP.test_A04_local_result_without_openai) ... ok
+test_A06_retry_after_lost_reply_and_version_conflict (test_http.HTTP.test_A06_retry_after_lost_reply_and_version_conflict) ... ok
+test_atomic_transaction_rolls_back_after_fault (test_http.HTTP.test_atomic_transaction_rolls_back_after_fault) ... ok
+test_backup_copy (test_http.HTTP.test_backup_copy) ... ok
+test_contract (test_http.HTTP.test_contract) ... ok
+test_from_ui_button_to_audit_and_restart (test_http.HTTP.test_from_ui_button_to_audit_and_restart) ... ok
+test_host_origin_and_size (test_http.HTTP.test_host_origin_and_size) ... ok
+test_reject_foreign_audit_or_ledger_on_restore (test_http.HTTP.test_reject_foreign_audit_or_ledger_on_restore) ... ok
+Ran 22 tests in 0.670s
+OK
+server PASS P2 · Закрыт 360/1280, recovery, diagnostics, 0 external page requests
