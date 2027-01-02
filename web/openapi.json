@@ -544,7 +544,7 @@
           "action": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
-            "description": "Код из view.actions или одна из общих операций storage_detached, storage_pair, storage_gap, storage_partial, storage_ok, reset, ai_mock, ai_offline, ai_budget, ai_invalid, ai_unknown."
+            "description": "Код из view.actions или одна из общих операций storage_detached, storage_pair, storage_gap, storage_partial, storage_ok, storage_restore_failed, storage_restore_passed, reset, ai_mock, ai_offline, ai_budget, ai_invalid, ai_unknown."
           }
         }
       },
@@ -929,6 +929,9 @@
           "directory"
         ],
         "properties": {
+          "restore_risk": {
+            "type": "boolean"
+          },
           "volume": {
             "type": "string"
           },
