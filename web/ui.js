@@ -2,6 +2,9 @@
 const $ = id => document.getElementById(id);
 let session, resource, current, busy = false, report, lastSync;
 const operations = {
+  storage_detached:"S03 · Проверка тома", storage_pair:"S04 · Массив и копия",
+  storage_gap:"Сбой телеметрии", storage_partial:"Частичное восстановление",
+  storage_ok:"Повторная проверка трёх источников",
   export:"Подготовить выгрузку",
   start:"Начало сценария", reset:"Начать заново", denied:"Отказ в доступе или действии",
   ai_offline:"Отключить имитатор", ai_mock:"Включить имитатор", ai_invalid:"Неверный формат",
@@ -53,6 +56,40 @@ function tab(id) {
     $(button.dataset.tab).hidden = !active;
   }
 }
+for (const button of document.querySelectorAll("[data-sample]")) {
+  button.onclick = () => change(button.dataset.sample);
+}
+function drawStorage(data) {
+  const root = $("storage-result");
+  root.replaceChildren();
+  if (!data) {
+    root.append(node("p", "Показания ещё не выбраны."));
+    return;
+  }
+  const labels = {mount:"Подключение", array:"Массив", backup:"Резервная копия"};
+  const status = {ok:"В норме", risk:"Риск", unknown:"Нет данных"};
+  const card = node("article", "");
+  card.className = "panel";
+  const gaps = data.checks.some(item => item.status === "unknown");
+  const title = data.priority ? data.priority + (data.pending.length ?
+    " · Требуется повторная проверка" : data.priority === "P1" ?
+    " · Повышенный риск потери данных" : " · Требуется внимание") :
+    gaps ? "Состояние неизвестно" : "Три проверки пройдены";
+  card.dataset.level = data.priority || (gaps ? "gap" : "clear");
+  const dir = data.directory === null ? "нет данных" : data.directory ? "есть" : "отсутствует";
+  card.append(node("h2", title), node("p", "Ожидается " + data.volume +
+    " · Фактически " + (data.actual || "нет данных") + " · Каталог — " + dir));
+  for (const item of data.checks) {
+    const row = node("div", "");
+    row.className = "reading " + item.status;
+    row.append(node("strong", labels[item.code]), node("span", status[item.status]),
+               node("p", item.note));
+    card.append(row);
+  }
+  if (data.pending.length) card.append(node("strong", "До новых показаний остаются открытыми — " +
+    data.pending.map(key => labels[key]).join(", ") + "."));
+  root.append(card);
+}
 function draw(data) {
   current = data;
   const {meta, view, ai, audit} = data;
@@ -64,6 +101,7 @@ function draw(data) {
       build:"Сборка " + meta.build, updated:"Изменено " + date(data.updated)
   })) $(id).textContent = value;
   lessonDrawing(view);
+  drawStorage(data.storage);
   $("ai").value = ai.mode;
   $("status").classList.toggle("fault", ai.mode !== "mock");
   pairs("stats", view.stats, "span", "strong");
@@ -165,7 +203,7 @@ function change(action) {
     const data = await request(resource, {action},
       {"If-Match":'"'+current.rev+'"', "Idempotency-Key":crypto.randomUUID()});
     draw(data);
-    if (!action.startsWith("ai_")) $("heading").focus({preventScroll:false});
+    if (!action.startsWith("ai_") && !$("work").hidden) $("heading").focus({preventScroll:false});
   });
 }
 $("ai").onchange = e => change("ai_" + e.target.value);
