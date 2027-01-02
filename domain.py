@@ -304,3 +304,16 @@ def storage_audit(card):
         notes.append("Прежний риск остаётся открытым.")
     return "С-04 v1 · " + (card["priority"] or "Без приоритета") + " · " + (
         " ".join(notes) or "Три проверки пройдены.")
+
+
+def observe_link(previous, received):
+    """Advance the synthetic observer by one 60-second interval."""
+    prior = previous or {"elapsed_s": 0, "missed": 0, "lost": False}
+    missed = 0 if received else prior["missed"] + 1
+    lost = missed >= 3
+    event = None
+    if lost and not prior["lost"]:
+        event = "Связь с узлом потеряна. Причина не установлена."
+    elif received and prior["lost"]:
+        event = "Сигнал получен. Связь восстановлена."
+    return dict(elapsed_s=prior["elapsed_s"] + 60, missed=missed, lost=lost, event=event)

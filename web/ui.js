@@ -2,6 +2,7 @@
 const $ = id => document.getElementById(id);
 let session, resource, current, busy = false, report, lastSync;
 const operations = {
+  observer_miss:"Пропуск сигнала", observer_signal:"Получен сигнал",
   storage_detached:"S03 · Проверка тома", storage_pair:"S04 · Массив и копия",
   storage_gap:"Сбой телеметрии", storage_partial:"Частичное восстановление",
   storage_ok:"Повторная проверка трёх источников",
@@ -104,6 +105,12 @@ function draw(data) {
   })) $(id).textContent = value;
   lessonDrawing(view);
   drawStorage(data.storage);
+  const observer = data.observer;
+  $("observer-status").textContent = observer ?
+    `Прошло ${observer.elapsed_s} с · пропусков подряд ${observer.missed}. ` +
+    (observer.event || (observer.lost ? "Связь с узлом потеряна. Причина не установлена." :
+      observer.missed ? "Порог потери связи ещё не достигнут." : "Сигнал получен.")) :
+    "Ожидается первый шаг наблюдателя.";
   $("ai").value = ai.mode;
   $("status").classList.toggle("fault", ai.mode !== "mock");
   pairs("stats", view.stats, "span", "strong");

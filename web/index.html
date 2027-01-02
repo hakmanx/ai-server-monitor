@@ -44,6 +44,15 @@
         </div>
         <div id="storage-result" aria-live="polite"></div>
         <p class="muted">Пороги и приоритеты условные. Проверяются подключение, деградация и возраст копии. S07 отдельно показывает результат контрольного восстановления.</p>
+        <section class="panel" id="observer">
+          <h2>S08 · Независимый наблюдатель</h2>
+          <p>Каждый шаг сдвигает часы имитатора на 60 секунд.</p>
+          <div class="controls">
+            <button data-sample="observer_miss">Пропустить сигнал</button>
+            <button data-sample="observer_signal">Получить сигнал</button>
+          </div>
+          <p id="observer-status" role="status"></p>
+        </section>
       </section>
       <section id="work">
         <div class="hero">
