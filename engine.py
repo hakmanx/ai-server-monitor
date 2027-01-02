@@ -170,7 +170,7 @@ class Store:
             "SELECT * FROM audit WHERE object=? ORDER BY seq DESC LIMIT 25", (MODULE + "/demo",))]
         return dict(retention=retention.status(db), id=row["id"], rev=row["rev"], updated=row["updated"],
                     created=row["created"], meta=META, view=view, audit=audit,
-                    storage=state.get("storage"),
+                    storage=state.get("storage"), observer=state.get("observer"),
                     ai=suggestion(view, row["mode"]), trace_id=audit[0]["trace_id"] if audit else None)
 
     def change(self, db, body, headers, trace):
@@ -201,6 +201,11 @@ class Store:
         if action in domain.SAMPLES:
             state["storage"] = domain.storage_snapshot(domain.SAMPLES[action], state.get("storage"))
             rule = domain.storage_audit(state["storage"])
+        elif action in ("observer_miss", "observer_signal"):
+            received = action == "observer_signal"
+            observation = domain.observe_link(state.get("observer"), received)
+            state["observer"] = observation
+            rule = "С12 · " + (observation["event"] or f"Пропусков подряд — {observation['missed']}.")
         elif action == "reset":
             state, mode = domain.initial(), "mock"
         elif action.startswith("ai_") and action[3:] in MODES:

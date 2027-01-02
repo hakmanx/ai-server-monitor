@@ -110,3 +110,28 @@ class Storage(TestCase):
         passed = self.step("storage_restore_passed")["storage"]
         self.assertFalse(passed["restore_risk"])
         self.assertEqual(passed["open"], [])
+
+    def test_S08_observer_opens_once_on_third_consecutive_miss(self):
+        self.step("storage_pair")
+        for _ in range(2):
+            self.assertFalse(self.step("observer_miss")["observer"]["lost"])
+        self.assertEqual(self.step("observer_signal")["observer"]["missed"], 0)
+        for count in (1, 2):
+            card = self.step("observer_miss")["observer"]
+            self.assertEqual((card["missed"], card["lost"], card["event"]), (count, False, None))
+        opened = self.step("observer_miss")
+        self.assertEqual(opened["observer"]["elapsed_s"], 360)
+        self.assertTrue(opened["observer"]["lost"])
+        self.assertIn("Причина не установлена", opened["audit"][0]["rule"])
+        self.stop()
+        self.launch()
+        self.login()
+        self.assertEqual(self.call()["observer"], opened["observer"])
+        fourth = self.step("observer_miss")
+        self.assertTrue(fourth["observer"]["lost"])
+        self.assertIsNone(fourth["observer"]["event"])
+        restored = self.step("observer_signal")
+        self.assertFalse(restored["observer"]["lost"])
+        self.assertEqual(restored["observer"]["missed"], 0)
+        self.assertEqual(restored["storage"], opened["storage"])
+        self.assertEqual(self.call(ROUTE + "/outbox")["events"], [])
