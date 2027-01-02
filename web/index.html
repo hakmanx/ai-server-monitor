@@ -18,12 +18,31 @@
   <main class="wrap">
     <nav aria-label="Разделы">
       <button data-tab="work" aria-pressed="true">Сценарий</button>
+      <button data-tab="storage" aria-pressed="false">Риски тома</button>
       <button data-tab="history" aria-pressed="false">Журнал</button>
       <button data-tab="diagnostics" aria-pressed="false">Диагностика</button>
     </nav>
     <div id="warning" role="alert" hidden><span id="error"></span> <button id="refresh">Обновить экран</button></div>
     <div id="waiting" role="status">Загружаем состояние…</div>
     <div id="workspace" hidden>
+      <section id="storage" hidden>
+        <div class="hero">
+          <div>
+            <div class="eyebrow">Хранилище · только имитация</div>
+            <h1>Риски одного тома</h1>
+            <p>Выберите набор показаний. Стенд не обращается к дискам, массивам и облаку.</p>
+            <div class="controls" id="samples">
+              <button data-sample="storage_detached">S03 · Том отключён</button>
+              <button class="primary" data-sample="storage_pair">S04 · Массив и копия</button>
+              <button data-sample="storage_gap">Нет данных</button>
+              <button data-sample="storage_partial">Массив восстановлен</button>
+              <button data-sample="storage_ok">Все три в норме</button>
+            </div>
+          </div>
+        </div>
+        <div id="storage-result" aria-live="polite"></div>
+        <p class="muted">Пороги и приоритеты условные. Проверяются подключение, деградация и возраст копии. Пригодность копии для восстановления неизвестна.</p>
+      </section>
       <section id="work">
         <div class="hero">
           <div class="inside">

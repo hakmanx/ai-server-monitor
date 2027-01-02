@@ -1,8 +1,8 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "G1.04 · Локальные сценарии DEMO",
-    "version": "0.1.0-demo.4",
+    "title": "G1.07 · Локальные сценарии DEMO",
+    "version": "0.1.0-demo.7",
     "description": "Только синтетические данные. У каждого экземпляра один модуль, одна назначенная роль и один общий синтетический объект. Используйте адрес из поля resource при получении сеанса. Другие маршруты скрыты. Предметные методы §7.2 ещё не реализованы. Открывайте через точный адрес стенда. Для запросов с Origin требуется тот же источник. Sec-Fetch-Site, если есть, допускает same-origin или none. Ответы не кэшируются. Только application/json в UTF-8. Один Content-Length, от 1 до 1024 байт, без Transfer-Encoding."
   },
   "servers": [
@@ -32,7 +32,7 @@
                 },
                 "example": {
                   "module": "review",
-                  "build": "0.1.0-demo.4"
+                  "build": "0.1.0-demo.7"
                 }
               }
             }
@@ -544,7 +544,7 @@
           "action": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]{0,39}$",
-            "description": "Код из view.actions или одна из общих операций reset, ai_mock, ai_offline, ai_budget, ai_invalid, ai_unknown."
+            "description": "Код из view.actions или одна из общих операций storage_detached, storage_pair, storage_gap, storage_partial, storage_ok, reset, ai_mock, ai_offline, ai_budget, ai_invalid, ai_unknown."
           }
         }
       },
@@ -631,6 +631,16 @@
                 "minimum": 0
               }
             }
+          },
+          "storage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Storage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -905,6 +915,100 @@
             "format": "uuid"
           }
         }
+      },
+      "Storage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "volume",
+          "priority",
+          "checks",
+          "pending",
+          "open",
+          "actual",
+          "directory"
+        ],
+        "properties": {
+          "volume": {
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "P1",
+              "P2",
+              null
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "status",
+                "note"
+              ],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "mount",
+                    "array",
+                    "backup"
+                  ]
+                },
+                "status": {
+                  "enum": [
+                    "ok",
+                    "risk",
+                    "unknown"
+                  ]
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            },
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "pending": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "mount",
+                "array",
+                "backup"
+              ]
+            },
+            "uniqueItems": true,
+            "maxItems": 3
+          },
+          "open": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "mount",
+                "array",
+                "backup"
+              ]
+            },
+            "uniqueItems": true,
+            "maxItems": 3
+          },
+          "actual": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "directory": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
       }
     },
     "responses": {
@@ -1038,7 +1142,7 @@
                 "color": "#155f8d",
                 "pale": "#dcefff",
                 "intro": "Проследите путь от исходной таблицы до вывода и проверьте размерность результата.",
-                "build": "0.1.0-demo.4"
+                "build": "0.1.0-demo.7"
               },
               "view": {
                 "heading": "Энергия за четыре часа",
