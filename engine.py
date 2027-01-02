@@ -113,10 +113,10 @@ class Store:
         self.sessions[sid] = now + 3600
         return sid
 
-    def audit(self, db, trace, action, result, actor=None):
+    def audit(self, db, trace, action, result, actor=None, rule=None):
         db.execute("INSERT INTO audit VALUES(NULL,?,?,?,?,?,?,?)",
                    (utc(), actor or META["role"], action, MODULE + "/demo", result,
-                    META["rule"], trace))
+                    rule or META["rule"], trace))
 
     def dispatch(self, method, path, headers, body, trace):
         sid = headers.get("X-Session", "")
@@ -164,11 +164,13 @@ class Store:
 
     def snapshot(self, db):
         row = db.execute("SELECT * FROM record WHERE scope=?", (MODULE,)).fetchone()
-        view = domain.view(json.loads(row["body"]))
+        state = json.loads(row["body"])
+        view = domain.view(state)
         audit = [dict(x) for x in db.execute(
             "SELECT * FROM audit WHERE object=? ORDER BY seq DESC LIMIT 25", (MODULE + "/demo",))]
         return dict(retention=retention.status(db), id=row["id"], rev=row["rev"], updated=row["updated"],
                     created=row["created"], meta=META, view=view, audit=audit,
+                    storage=state.get("storage"),
                     ai=suggestion(view, row["mode"]), trace_id=audit[0]["trace_id"] if audit else None)
 
     def change(self, db, body, headers, trace):
@@ -195,7 +197,11 @@ class Store:
         if expected != f'"{row["rev"]}"':
             raise Problem(409, "stale", "Данные изменились. Обновите экран и сравните.")
         state, mode = json.loads(row["body"]), row["mode"]
-        if action == "reset":
+        rule = None
+        if action in domain.SAMPLES:
+            state["storage"] = domain.storage_snapshot(domain.SAMPLES[action], state.get("storage"))
+            rule = domain.storage_audit(state["storage"])
+        elif action == "reset":
             state, mode = domain.initial(), "mock"
         elif action.startswith("ai_") and action[3:] in MODES:
             mode = action[3:]
@@ -212,7 +218,7 @@ class Store:
             outbox.enqueue(db, MODULE, row["id"], row["rev"] + 1)
         # Never log submitted answers, untrusted text, session values or prompts.
         opname = "attempt" if action.startswith("answer_") else action
-        self.audit(db, trace, opname, "ok")
+        self.audit(db, trace, opname, "ok", rule=rule)
         retention.derivatives(db, domain.view(state))
         response = self.snapshot(db)
         db.execute("INSERT INTO ledger VALUES(?,?,?,?)",

@@ -1,6 +1,7 @@
 """С-03. Воспроизведение правила заполнения тома на синтетических отсчётах."""
 
 from datetime import datetime, timedelta, timezone
+from typing import NamedTuple
 
 VOLUME = "volume.demo"
 RULE = "storage.capacity-v3"
@@ -189,3 +190,100 @@ def view(state: dict) -> dict:
         "actions": _actions(state),
         "evidence": evidence,
     }
+
+
+# С-01 / С-02 / С-04. Values supplied by fixtures only, no system collectors.
+BACKUP_LIMIT_H = 24
+BACKUP_MAX_AGE = 3900
+
+
+class StorageSample(NamedTuple):
+    directory: bool | None = True
+    mounted: bool | None = True
+    actual_volume: str | None = VOLUME
+    mount_age_s: int | None = 0
+    array_volume: str | None = VOLUME
+    degraded: bool | None = False
+    array_age_s: int | None = 0
+    backup_volume: str | None = VOLUME
+    last_success_h: int | None = 8
+    report_age_s: int | None = 0
+
+
+SAMPLES = {
+    "storage_detached": StorageSample(mounted=False, actual_volume="partition.demo"),
+    "storage_pair": StorageSample(degraded=True, last_success_h=32),
+    "storage_gap": StorageSample(mounted=None, actual_volume=None, degraded=None,
+                                 last_success_h=8, report_age_s=BACKUP_MAX_AGE + 1),
+    "storage_partial": StorageSample(last_success_h=32),
+    "storage_ok": StorageSample(),
+}
+
+
+def fresh(seconds, limit=MAX_AGE):
+    return type(seconds) is int and 0 <= seconds <= limit
+
+
+def storage_checks(sample):
+    checks = []
+
+    def add(code, status, note):
+        checks.append(dict(code=code, status=status, note=note))
+
+    if not fresh(sample.mount_age_s):
+        add("mount", "unknown", "Нет свежих данных о подключении.")
+    elif sample.directory is False:
+        add("mount", "risk", "Ожидаемый каталог отсутствует.")
+    elif sample.directory is not True or type(sample.mounted) is not bool:
+        add("mount", "unknown", "Нет данных о каталоге или подключении.")
+    elif not sample.mounted or (sample.actual_volume and sample.actual_volume != VOLUME):
+        add("mount", "risk", "Каталог остался, ожидаемый том отсутствует. "
+            "Есть риск записи в другой раздел.")
+    elif sample.actual_volume != VOLUME:
+        add("mount", "unknown", "Не получен идентификатор тома.")
+    else:
+        add("mount", "ok", "Ожидаемый том подключён. Идентификатор совпадает.")
+
+    if (not fresh(sample.array_age_s) or sample.array_volume != VOLUME
+            or type(sample.degraded) is not bool):
+        add("array", "unknown", "Нет свежих данных о массиве этого тома.")
+    elif sample.degraded:
+        add("array", "risk", "Массив деградировал. Избыточность снижена.")
+    else:
+        add("array", "ok", "Деградация массива не обнаружена.")
+
+    hours = sample.last_success_h
+    if (not fresh(sample.report_age_s, BACKUP_MAX_AGE) or sample.backup_volume != VOLUME
+            or type(hours) is not int or hours < 0):
+        add("backup", "unknown", "Нет свежих данных об успешной копии этого тома.")
+    else:
+        overdue = hours > BACKUP_LIMIT_H
+        label = "Копия просрочена" if overdue else "Копия в пределах срока"
+        add("backup", "risk" if overdue else "ok",
+            f"{label}. Возраст {hours} ч при лимите {BACKUP_LIMIT_H} ч.")
+    return checks
+
+
+def storage_snapshot(sample, previous=None):
+    """Single card per expected volume. A gap cannot clear a prior finding."""
+    checks = storage_checks(sample)
+    risks = [c["code"] for c in checks if c["status"] == "risk"]
+    unknown = [c["code"] for c in checks if c["status"] == "unknown"]
+    prior = previous["open"] if previous and previous["volume"] == VOLUME else []
+    pending = [code for code in unknown if code in prior]
+    opened = risks + pending
+    pair = {"array", "backup"}
+    confirmed = pair <= set(risks)
+    retained = pair <= set(opened) and previous and previous["priority"] == "P1"
+    priority = "P1" if confirmed or retained else "P2" if opened else None
+    return dict(volume=VOLUME, priority=priority, checks=checks, pending=pending, open=opened,
+                actual=sample.actual_volume if fresh(sample.mount_age_s) else None,
+                directory=sample.directory if fresh(sample.mount_age_s) else None)
+
+
+def storage_audit(card):
+    notes = [c["note"] for c in card["checks"] if c["status"] != "ok"]
+    if card["pending"]:
+        notes.append("Прежний риск остаётся открытым.")
+    return "С-04 v1 · " + (card["priority"] or "Без приоритета") + " · " + (
+        " ".join(notes) or "Три проверки пройдены.")
