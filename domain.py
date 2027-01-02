@@ -208,6 +208,7 @@ class StorageSample(NamedTuple):
     backup_volume: str | None = VOLUME
     last_success_h: int | None = 8
     report_age_s: int | None = 0
+    restore_ok: bool | None = None
 
 
 SAMPLES = {
@@ -217,6 +218,8 @@ SAMPLES = {
                                  last_success_h=8, report_age_s=BACKUP_MAX_AGE + 1),
     "storage_partial": StorageSample(last_success_h=32),
     "storage_ok": StorageSample(),
+    "storage_restore_failed": StorageSample(restore_ok=False),
+    "storage_restore_passed": StorageSample(restore_ok=True),
 }
 
 
@@ -267,16 +270,30 @@ def storage_checks(sample):
 def storage_snapshot(sample, previous=None):
     """Single card per expected volume. A gap cannot clear a prior finding."""
     checks = storage_checks(sample)
+    backup = checks[-1]
+    prior_restore_risk = bool(previous and previous["volume"] == VOLUME
+                              and previous.get("restore_risk"))
+    restore_risk = prior_restore_risk
+    if backup["status"] != "unknown" and sample.restore_ok is not None:
+        restore_risk = sample.restore_ok is False
+        backup["note"] += (" Контрольное восстановление провалено. Пригодность копии не подтверждена."
+                           if restore_risk else " Контрольное восстановление прошло в DEMO.")
+        if restore_risk:
+            backup["status"] = "risk"
+    elif prior_restore_risk:
+        backup["status"] = "unknown"
+        backup["note"] += " Риск восстановления открыт до успешной контрольной проверки."
     risks = [c["code"] for c in checks if c["status"] == "risk"]
     unknown = [c["code"] for c in checks if c["status"] == "unknown"]
     prior = previous["open"] if previous and previous["volume"] == VOLUME else []
-    pending = [code for code in unknown if code in prior]
+    pending = [code for code in unknown if code in prior or (code == "backup" and restore_risk)]
     opened = risks + pending
     pair = {"array", "backup"}
     confirmed = pair <= set(risks)
     retained = pair <= set(opened) and previous and previous["priority"] == "P1"
     priority = "P1" if confirmed or retained else "P2" if opened else None
     return dict(volume=VOLUME, priority=priority, checks=checks, pending=pending, open=opened,
+                restore_risk=restore_risk,
                 actual=sample.actual_volume if fresh(sample.mount_age_s) else None,
                 directory=sample.directory if fresh(sample.mount_age_s) else None)
 

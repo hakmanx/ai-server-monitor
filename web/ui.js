@@ -5,6 +5,8 @@ const operations = {
   storage_detached:"S03 · Проверка тома", storage_pair:"S04 · Массив и копия",
   storage_gap:"Сбой телеметрии", storage_partial:"Частичное восстановление",
   storage_ok:"Повторная проверка трёх источников",
+  storage_restore_failed:"S07 · Проверка восстановления не прошла",
+  storage_restore_passed:"S07 · Проверка восстановления прошла",
   export:"Подготовить выгрузку",
   start:"Начало сценария", reset:"Начать заново", denied:"Отказ в доступе или действии",
   ai_offline:"Отключить имитатор", ai_mock:"Включить имитатор", ai_invalid:"Неверный формат",

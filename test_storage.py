@@ -95,3 +95,18 @@ class Storage(TestCase):
             self.step(action, status=422)
         self.call(data={"action": "storage_pair"}, status=401, **{"X-Session": ""})
         self.assertIsNone(self.call()["storage"])
+
+    def test_S07_fresh_copy_cannot_clear_failed_restore(self):
+        failed = self.step("storage_restore_failed")
+        card = failed["storage"]
+        self.assertTrue(card["restore_risk"])
+        self.assertEqual((card["priority"], card["open"]), ("P2", ["backup"]))
+        self.assertIn("Возраст 8 ч", card["checks"][-1]["note"])
+        self.assertIn("Пригодность копии не подтверждена", failed["audit"][0]["rule"])
+        for action in ("storage_gap", "storage_ok"):
+            card = self.step(action)["storage"]
+            self.assertTrue(card["restore_risk"])
+            self.assertEqual(card["pending"], ["backup"])
+        passed = self.step("storage_restore_passed")["storage"]
+        self.assertFalse(passed["restore_risk"])
+        self.assertEqual(passed["open"], [])
